@@ -24,6 +24,15 @@ def isolated_environment(tmp_path, monkeypatch):
         monkeypatch.delenv(key, raising=False)
 
 
+def test_entrypoint_default_and_overrides(tmp_path, monkeypatch):
+    monkeypatch.setenv("API_TOKEN", TOKEN)
+    assert Settings.from_env().entrypoint == "http"
+    (tmp_path / ".env").write_text("TRAEFIK_ENTRYPOINT=web\n", encoding="utf-8")
+    assert Settings.from_env().entrypoint == "web"
+    monkeypatch.setenv("TRAEFIK_ENTRYPOINT", "internal")
+    assert Settings.from_env().entrypoint == "internal"
+
+
 def test_load_cwd_dotenv_without_changing_process_environment(tmp_path):
     token = TOKEN + "${LITERAL}!$#"
     (tmp_path / ".env").write_text(

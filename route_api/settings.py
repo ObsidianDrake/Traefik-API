@@ -8,11 +8,14 @@ from dotenv import dotenv_values
 from pydantic import BaseModel, Field, SecretStr, field_validator
 
 
+DEFAULT_ENTRYPOINT = "http"
+
+
 class Settings(BaseModel):
     config_dir: Path
     config_format: Literal["yaml", "toml"] = "yaml"
     token: SecretStr
-    entrypoint: str = Field(default="web", pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$")
+    entrypoint: str = Field(default=DEFAULT_ENTRYPOINT, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$")
     traefik_api_url: str = "http://127.0.0.1:8083/api"
     traefik_api_timeout: float = Field(default=5, gt=0, le=60)
     allowed_hosts: List[str] = Field(default_factory=list)
@@ -62,7 +65,7 @@ class Settings(BaseModel):
             config_dir=Path(env.get("TRAEFIK_CONFIG_DIR", "./data/config")),
             config_format=env.get("TRAEFIK_CONFIG_FORMAT", "yaml"),
             token=env.get("API_TOKEN", ""),
-            entrypoint=env.get("TRAEFIK_ENTRYPOINT", "web"),
+            entrypoint=env.get("TRAEFIK_ENTRYPOINT", DEFAULT_ENTRYPOINT),
             traefik_api_url=env.get("TRAEFIK_API_URL", "http://127.0.0.1:8083/api"),
             traefik_api_timeout=env.get("TRAEFIK_API_TIMEOUT_SECONDS", "5"),
             allowed_hosts=items("ALLOWED_UPSTREAM_HOSTS"),

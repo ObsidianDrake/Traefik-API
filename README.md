@@ -176,7 +176,7 @@ curl -X PUT http://127.0.0.1:8000/v1/routes/my-app \
 | `API_TOKEN` | 必填 | 自訂密碼，無最低長度限制、不可空白；更換後重啟 API |
 | `TRAEFIK_CONFIG_DIR` | `./data/config` | API 寫入目錄 |
 | `TRAEFIK_CONFIG_FORMAT` | `yaml` | 新建路由輸出格式：`yaml` → `{name}.yml`，`toml` → `{name}.toml` |
-| `TRAEFIK_ENTRYPOINT` | `web` | 必須存在於 Traefik 靜態設定 |
+| `TRAEFIK_ENTRYPOINT` | `http` | 必須存在於 Traefik 靜態設定 |
 | `TRAEFIK_API_URL` | `http://127.0.0.1:8083/api` | Traefik API base URL，含 `/api`，不包含 `/http/routers`；不是本專案的 `:8000` |
 | `TRAEFIK_API_TIMEOUT_SECONDS` | `5` | 取得所有路由分頁的總時間上限，最多 60 秒 |
 | `ALLOWED_UPSTREAM_HOSTS` | 空 | 逗號分隔的精確 DNS 名稱或 IP；`*` 允許所有主機名稱與 IP |
@@ -199,7 +199,13 @@ ALLOWED_UPSTREAM_CIDRS=
 
 HTTPX 停用環境 proxy (`trust_env=False`)，避免探測流量與 Traefik 實際路徑不同。私有 CA 需另行擴充明確的信任設定；不提供跳過 TLS 驗證選項。
 
-目前本機 Traefik 的 dashboard router 將 `web` 入口（8083）的 `/api` 導向 `api@internal`，因此預設 URL 使用 `http://127.0.0.1:8083/api`。若走 Traefik insecure API 的預設 port，改成 `http://127.0.0.1:8080/api`；若 Traefik 位於另一台主機，請填入該主機可連線的 API 位址。
+### 切換路由入口
+
+預覽與新建路由預設產生 `entryPoints: ["http"]`。請先確認 Traefik 靜態設定已定義 `http`，並檢查啟動環境和 `.env` 是否仍指定 `TRAEFIK_ENTRYPOINT=web`。環境變數優先於 `.env`。
+
+既有受管檔案不會自動轉換。若檔案記錄的入口與目前設定不同，API 啟動時會因 `invalid_config` 失敗。要沿用舊路由可暫時保留 `TRAEFIK_ENTRYPOINT=web`。切換前請備份原設定，保存各路由的名稱與註冊內容，再用 `http` 在新的空目錄重新註冊。切換 File Provider 時請避免同時載入新舊目錄。
+
+查詢 dashboard 的 `TRAEFIK_API_URL` 獨立設定，預設為 `http://127.0.0.1:8083/api`。若走 Traefik insecure API 的預設 port，改成 `http://127.0.0.1:8080/api`；若 Traefik 位於另一台主機，請填入該主機可連線的 API 位址。
 
 ## 檔案、並行與既有設定
 

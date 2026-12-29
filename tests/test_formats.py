@@ -51,7 +51,9 @@ async def test_format_crud_restart_and_name_contract(settings):
     async with client_for(settings) as client:
         preview = (await client.post("/v1/routes/preview", json=BODY)).json()
         assert preview["format"] == settings.config_format
-        assert settings.config_format in preview
+        parse = tomli.loads if settings.config_format == "toml" else yaml.safe_load
+        preview_doc = parse(preview[settings.config_format])
+        assert preview_doc["http"]["routers"]["preview"]["entryPoints"] == ["http"]
         assert not list(settings.config_dir.glob("*.yml"))
         assert not list(settings.config_dir.glob("*.toml"))
         response = await client.put("/v1/routes/demo", json=BODY)
@@ -59,8 +61,8 @@ async def test_format_crud_restart_and_name_contract(settings):
         assert response.json()["name"] == response.json()["requestedName"] == "demo"
         assert "id" not in response.json()
         raw = route_path(settings).read_text()
-        doc = tomli.loads(raw) if settings.config_format == "toml" else yaml.safe_load(raw)
-        assert doc["http"]["routers"]["demo"]["entryPoints"] == ["web"]
+        doc = parse(raw)
+        assert doc["http"]["routers"]["demo"]["entryPoints"] == ["http"]
         assert doc["http"]["services"]["demo"]["loadBalancer"]["servers"] == [
             {"url": "http://old:3000"}, {"url": "http://new:3000"}]
         assert doc["http"]["middlewares"]["demo-strip"]["stripPrefix"]["prefixes"] == ["/app"]
@@ -103,7 +105,7 @@ async def test_manual_filename_collision_in_any_format(settings, suffix):
 
 async def test_duplicate_managed_name_fails_closed(settings):
     for suffix, format_name in [("yml", "yaml"), ("toml", "toml")]:
-        (settings.config_dir / f"demo.{suffix}").write_text(encode("demo", Route(**BODY), "web", format_name))
+        (settings.config_dir / f"demo.{suffix}").write_text(encode("demo", Route(**BODY), settings.entrypoint, format_name))
     with pytest.raises(HTTPException) as caught:
         async with client_for(settings):
             pass

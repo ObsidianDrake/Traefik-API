@@ -55,7 +55,7 @@ async def main(binary):
                 port = sock.getsockname()[1]
             static = root / "traefik.yml"
             static.write_text(
-                f"entryPoints:\n  web:\n    address: '127.0.0.1:{port}'\n"
+                f"entryPoints:\n  http:\n    address: '127.0.0.1:{port}'\n"
                 f"providers:\n  providersThrottleDuration: 100ms\n  file:\n    directory: '{config}'\n    watch: true\n"
                 "global:\n  checkNewVersion: false\n  sendAnonymousUsage: false\n")
             with (root / "traefik.log").open("w+") as log:
